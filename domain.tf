@@ -68,6 +68,11 @@ variable "viewer_request_function_arn" {
   type        = string
   default     = null
 }
+variable "viewer_response_function_arn" {
+  description = "ARN of a CloudFront Function to run on viewer-response for the site's default cache behavior. Omit for none."
+  type        = string
+  default     = null
+}
 variable "custom_headers" {
   description = "Custom response headers added to the CloudFront response headers policy, keyed by header name."
   type = map(object({
@@ -156,6 +161,14 @@ resource "aws_cloudfront_distribution" "main" {
       content {
         event_type   = "viewer-request"
         function_arn = var.viewer_request_function_arn
+      }
+    }
+
+    dynamic "function_association" {
+      for_each = var.viewer_response_function_arn != null ? [1] : []
+      content {
+        event_type   = "viewer-response"
+        function_arn = var.viewer_response_function_arn
       }
     }
 
