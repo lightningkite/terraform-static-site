@@ -52,7 +52,9 @@ module "static_site" {
   dist_folder          = "${path.module}/dist"
   react_mode           = true
 
-  origin_response_lambda_arn = aws_lambda_function.edge.qualified_arn
+  lambda_function_associations = {
+    "origin-response" = aws_lambda_function.edge.qualified_arn
+  }
 }
 ```
 
@@ -98,9 +100,8 @@ provider "aws" {
 | `geo_restrictions_mode`   | `string`              | `"none"`       | `"none"`, `"whitelist"`, or `"blacklist"` |
 | `geo_restrictions_list`   | `list(string)`        | `[]`           | Country codes for geo-restriction |
 | `create_robots_txt`       | `bool`                | `true`         | Auto-generate a disallow-all `robots.txt` |
-| `origin_response_lambda_arn` | `string`           | `null`         | Qualified (versioned) ARN of a Lambda@Edge function to run on origin-response for the site. If omitted, none is attached. |
-| `viewer_request_function_arn` | `string`          | `null`         | ARN of a CloudFront Function to run on viewer-request for the site (not the www redirect). If omitted, none is attached. |
-| `viewer_response_function_arn` | `string`         | `null`         | ARN of a CloudFront Function to run on viewer-response for the site (not the www redirect). If omitted, none is attached. |
+| `function_associations`   | `map(string)`         | `{}`           | CloudFront Function ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`. |
+| `lambda_function_associations` | `map(string)`    | `{}`           | Qualified Lambda@Edge ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`, `origin-request`, `origin-response`. |
 
 ## Architecture
 
@@ -166,8 +167,19 @@ Note that the module also sets `X-Frame-Options: DENY` unconditionally. Because
 support both, the site cannot be framed regardless of the `frame-ancestors`
 value in your CSP.
 
-## Lambda@Edge
+## Edge Functions
 
-The module does not create Lambda@Edge functions. Define the function yourself and pass its qualified (versioned) ARN as `origin_response_lambda_arn`. CloudFront requires the function to be in `us-east-1` and published (`publish = true`).
+The module does not create CloudFront Functions or Lambda@Edge functions. Define them yourself and pass their ARNs, keyed by event type:
+
+```hcl
+function_associations = {
+  "viewer-request" = aws_cloudfront_function.rewrite.arn
+}
+lambda_function_associations = {
+  "origin-response" = aws_lambda_function.edge.qualified_arn
+}
+```
+
+Each event can have only one function, and CloudFront Functions only run on viewer events. Lambda@Edge functions must be in `us-east-1` and published (`publish = true`), and need their qualified (versioned) ARN.
 
 If the function needs to read the site's files, grant its role access using the module's `bucket_arn` output.
