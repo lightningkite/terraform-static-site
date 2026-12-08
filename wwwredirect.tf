@@ -45,6 +45,7 @@ resource "aws_s3_bucket_website_configuration" "www" {
   bucket = aws_s3_bucket.www[0].bucket
   redirect_all_requests_to {
     host_name = var.domain_name
+    protocol  = "https"
   }
 }
 
