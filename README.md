@@ -99,6 +99,8 @@ provider "aws" {
 | `create_robots_txt`       | `bool`                | `true`         | Auto-generate a disallow-all `robots.txt` |
 | `lambda_src_dir`          | `string`              | `null`         | Path to Lambda@Edge source directory. If omitted, Lambda@Edge is disabled entirely. |
 | `lambda_dist_dir`         | `string`              | `null`         | Custom output path for the Lambda zip. Defaults to `${lambda_src_dir}/../lambda.zip` |
+| `viewer_request_function_arn` | `string`          | `null`         | ARN of a CloudFront Function to run on viewer-request for the site (not the www redirect). If omitted, none is attached. |
+| `viewer_response_function_arn` | `string`         | `null`         | ARN of a CloudFront Function to run on viewer-response for the site (not the www redirect). If omitted, none is attached. |
 
 ## Architecture
 
