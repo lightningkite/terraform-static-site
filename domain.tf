@@ -63,6 +63,11 @@ variable "referrer_policy" {
   type    = string
   default = "same-origin"
 }
+variable "viewer_request_function_arn" {
+  description = "ARN of a CloudFront Function to run on viewer-request for the site's default cache behavior. Omit for none."
+  type        = string
+  default     = null
+}
 variable "custom_headers" {
   description = "Custom response headers added to the CloudFront response headers policy, keyed by header name."
   type = map(object({
@@ -145,6 +150,14 @@ resource "aws_cloudfront_distribution" "main" {
     viewer_protocol_policy     = "redirect-to-https" # other options - https only, http
     response_headers_policy_id = aws_cloudfront_response_headers_policy.webapp_security_headers.id
     cache_policy_id            = data.aws_cloudfront_cache_policy.static.id
+
+    dynamic "function_association" {
+      for_each = var.viewer_request_function_arn != null ? [1] : []
+      content {
+        event_type   = "viewer-request"
+        function_arn = var.viewer_request_function_arn
+      }
+    }
 
     dynamic "lambda_function_association" {
       for_each = length(aws_lambda_function.edge_lambda) > 0 ? [1] : []
