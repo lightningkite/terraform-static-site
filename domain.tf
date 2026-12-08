@@ -73,6 +73,11 @@ variable "viewer_response_function_arn" {
   type        = string
   default     = null
 }
+variable "origin_response_lambda_arn" {
+  description = "Qualified (versioned) ARN of a Lambda@Edge function to run on origin-response for the site's default cache behavior. Omit for none."
+  type        = string
+  default     = null
+}
 variable "custom_headers" {
   description = "Custom response headers added to the CloudFront response headers policy, keyed by header name."
   type = map(object({
@@ -173,10 +178,10 @@ resource "aws_cloudfront_distribution" "main" {
     }
 
     dynamic "lambda_function_association" {
-      for_each = length(aws_lambda_function.edge_lambda) > 0 ? [1] : []
+      for_each = var.origin_response_lambda_arn != null ? [1] : []
       content {
         event_type   = "origin-response"
-        lambda_arn   = aws_lambda_function.edge_lambda[0].qualified_arn
+        lambda_arn   = var.origin_response_lambda_arn
         include_body = false
       }
     }

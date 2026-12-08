@@ -51,7 +51,8 @@ module "static_site" {
   domain_name          = "app.example.com"
   dist_folder          = "${path.module}/dist"
   react_mode           = true
-  lambda_src_dir       = "${path.module}/lambda"
+
+  origin_response_lambda_arn = aws_lambda_function.edge.qualified_arn
 }
 ```
 
@@ -62,7 +63,7 @@ This module requires **two** AWS provider configurations:
 | Provider   | Purpose                                          |
 |------------|--------------------------------------------------|
 | `aws`      | Primary provider for S3, Route 53, etc.          |
-| `aws.acm`  | Must be in `us-east-1` for CloudFront ACM certs and Lambda@Edge |
+| `aws.acm`  | Must be in `us-east-1` for CloudFront ACM certs |
 
 ```hcl
 provider "aws" {
@@ -81,7 +82,7 @@ provider "aws" {
 
 | Variable            | Type     | Description                                |
 |---------------------|----------|--------------------------------------------|
-| `deployment_name`   | `string` | Name prefix for resources (S3 buckets, Lambda, etc.) |
+| `deployment_name`   | `string` | Name prefix for resources (S3 buckets, etc.) |
 | `domain_name_zone`  | `string` | Route 53 hosted zone name (e.g., `example.com`) |
 | `domain_name`       | `string` | Full domain for the site (e.g., `app.example.com`) |
 | `dist_folder`       | `string` | Path to the local build output directory to upload |
@@ -97,8 +98,7 @@ provider "aws" {
 | `geo_restrictions_mode`   | `string`              | `"none"`       | `"none"`, `"whitelist"`, or `"blacklist"` |
 | `geo_restrictions_list`   | `list(string)`        | `[]`           | Country codes for geo-restriction |
 | `create_robots_txt`       | `bool`                | `true`         | Auto-generate a disallow-all `robots.txt` |
-| `lambda_src_dir`          | `string`              | `null`         | Path to Lambda@Edge source directory. If omitted, Lambda@Edge is disabled entirely. |
-| `lambda_dist_dir`         | `string`              | `null`         | Custom output path for the Lambda zip. Defaults to `${lambda_src_dir}/../lambda.zip` |
+| `origin_response_lambda_arn` | `string`           | `null`         | Qualified (versioned) ARN of a Lambda@Edge function to run on origin-response for the site. If omitted, none is attached. |
 | `viewer_request_function_arn` | `string`          | `null`         | ARN of a CloudFront Function to run on viewer-request for the site (not the www redirect). If omitted, none is attached. |
 | `viewer_response_function_arn` | `string`         | `null`         | ARN of a CloudFront Function to run on viewer-response for the site (not the www redirect). If omitted, none is attached. |
 
@@ -168,8 +168,6 @@ value in your CSP.
 
 ## Lambda@Edge
 
-When `lambda_src_dir` is provided, the module creates a Lambda@Edge function that runs on `origin-response` events. The source directory should contain a Node.js Lambda function (e.g., `index.js` + `package.json`).
+The module does not create Lambda@Edge functions. Define the function yourself and pass its qualified (versioned) ARN as `origin_response_lambda_arn`. CloudFront requires the function to be in `us-east-1` and published (`publish = true`).
 
-The Lambda is deployed to `us-east-1` (via `aws.acm` provider) as required by CloudFront, and is granted read-only access (`s3:GetObject`, `s3:ListBucket`) scoped to the site bucket only.
-
-When `lambda_src_dir` is omitted, all Lambda resources are skipped entirely.
+If the function needs to read the site's files, grant its role access using the module's `bucket_arn` output.
