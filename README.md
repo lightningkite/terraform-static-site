@@ -103,6 +103,7 @@ provider "aws" {
 | `custom_headers`          | `map(object)`         | `{}`           | Extra response headers, keyed by header name: `{ value = string, override = optional(bool, true) }` |
 | `function_associations`   | `map(string)`         | `{}`           | CloudFront Function ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`. |
 | `lambda_function_associations` | `map(string)`    | `{}`           | Qualified Lambda@Edge ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`, `origin-request`, `origin-response`. |
+| `error_document`          | `string`              | `"index.html"` | Page S3 serves, with its error status, for a missing path. With `react_mode` on, CloudFront serves `/index.html` instead. |
 
 ## Architecture
 
