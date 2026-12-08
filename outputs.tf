@@ -7,3 +7,9 @@ output "distribution_arn" {
 output "distribution_domain_name" {
   value = aws_cloudfront_distribution.main.domain_name
 }
+output "bucket_name" {
+  value = aws_s3_bucket.files.bucket
+}
+output "bucket_arn" {
+  value = aws_s3_bucket.files.arn
+}

@@ -63,15 +63,15 @@ variable "referrer_policy" {
   type    = string
   default = "same-origin"
 }
-variable "viewer_request_function_arn" {
-  description = "ARN of a CloudFront Function to run on viewer-request for the site's default cache behavior. Omit for none."
-  type        = string
-  default     = null
+variable "function_associations" {
+  description = "CloudFront Function ARNs for the site's default cache behavior, keyed by event type (viewer-request, viewer-response)."
+  type        = map(string)
+  default     = {}
 }
-variable "viewer_response_function_arn" {
-  description = "ARN of a CloudFront Function to run on viewer-response for the site's default cache behavior. Omit for none."
-  type        = string
-  default     = null
+variable "lambda_function_associations" {
+  description = "Qualified (versioned) Lambda@Edge ARNs for the site's default cache behavior, keyed by event type (viewer-request, viewer-response, origin-request, origin-response)."
+  type        = map(string)
+  default     = {}
 }
 variable "custom_headers" {
   description = "Custom response headers added to the CloudFront response headers policy, keyed by header name."
@@ -157,27 +157,18 @@ resource "aws_cloudfront_distribution" "main" {
     cache_policy_id            = data.aws_cloudfront_cache_policy.static.id
 
     dynamic "function_association" {
-      for_each = var.viewer_request_function_arn != null ? [1] : []
+      for_each = var.function_associations
       content {
-        event_type   = "viewer-request"
-        function_arn = var.viewer_request_function_arn
-      }
-    }
-
-    dynamic "function_association" {
-      for_each = var.viewer_response_function_arn != null ? [1] : []
-      content {
-        event_type   = "viewer-response"
-        function_arn = var.viewer_response_function_arn
+        event_type   = function_association.key
+        function_arn = function_association.value
       }
     }
 
     dynamic "lambda_function_association" {
-      for_each = length(aws_lambda_function.edge_lambda) > 0 ? [1] : []
+      for_each = var.lambda_function_associations
       content {
-        event_type   = "origin-response"
-        lambda_arn   = aws_lambda_function.edge_lambda[0].qualified_arn
-        include_body = false
+        event_type = lambda_function_association.key
+        lambda_arn = lambda_function_association.value
       }
     }
   }
