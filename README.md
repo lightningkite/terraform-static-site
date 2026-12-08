@@ -1,18 +1,18 @@
 # terraform-static-site
 
-A Terraform module for deploying a static website on AWS using **S3**, **CloudFront**, **Route 53**, and **ACM**, with optional **Lambda@Edge** support.
+A Terraform module for deploying a static website on AWS using **S3**, **CloudFront**, **Route 53**, and **ACM**, with optional **CloudFront Functions** and **Lambda@Edge** that you define yourself.
 
 ## Features
 
 - **S3-hosted static site** with CloudFront CDN in front
 - **HTTPS** via ACM certificate with automatic DNS validation
-- **www redirect** — `www.example.com` → `example.com`
+- **www redirect** — optional `www.example.com` → `example.com`
 - **Smart cache control** — content-hashed assets (Vite/Webpack) get immutable caching; unhashed files always revalidate
 - **Automatic CloudFront invalidation** on deploy
 - **Security headers** — CSP, HSTS, X-Content-Type-Options, X-Frame-Options, XSS-Protection, Referrer-Policy
 - **React/SPA mode** — optional 403/404 → `index.html` rewrite for client-side routing
 - **Geo-restrictions** — optional whitelist/blacklist by country
-- **Lambda@Edge** — optional origin-response function (e.g., for injecting OG tags)
+- **Edge functions** — attach your own CloudFront Functions or Lambda@Edge functions to any event
 - **robots.txt** — auto-generated disallow-all by default
 
 ## Usage
@@ -27,7 +27,6 @@ module "static_site" {
   }
 
   deployment_name      = "my-app"
-  deployment_location  = "us-west-2"
   domain_name_zone     = "example.com"
   domain_name          = "app.example.com"
   dist_folder          = "${path.module}/dist"
@@ -35,7 +34,7 @@ module "static_site" {
 }
 ```
 
-### With Lambda@Edge
+### With Edge Functions
 
 ```hcl
 module "static_site" {
@@ -93,13 +92,15 @@ provider "aws" {
 
 | Variable                  | Type                  | Default        | Description |
 |---------------------------|-----------------------|----------------|-------------|
-| `deployment_location`     | `string`              | `"us-west-2"`  | AWS region for the deployment |
 | `react_mode`              | `bool`                | `false`        | Enable SPA fallback (rewrites 403/404 to `/index.html`) |
 | `content_security_policy` | `map(list(string))`   | *(permissive)* | CSP directives as a map of directive → values. **The default is intentionally permissive and provides essentially no protection — see [Content Security Policy](#content-security-policy) below.** |
 | `referrer_policy`         | `string`              | `"same-origin"`| Referrer-Policy header value |
 | `geo_restrictions_mode`   | `string`              | `"none"`       | `"none"`, `"whitelist"`, or `"blacklist"` |
 | `geo_restrictions_list`   | `list(string)`        | `[]`           | Country codes for geo-restriction |
 | `create_robots_txt`       | `bool`                | `true`         | Auto-generate a disallow-all `robots.txt` |
+| `enable_www_redirect`     | `bool`                | `true`         | Create the `www.` → apex redirect (bucket, certificate, distribution and DNS) |
+| `enable_ipv6`             | `bool`                | `true`         | Enable IPv6 on the site's distribution |
+| `custom_headers`          | `map(object)`         | `{}`           | Extra response headers, keyed by header name: `{ value = string, override = optional(bool, true) }` |
 | `function_associations`   | `map(string)`         | `{}`           | CloudFront Function ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`. |
 | `lambda_function_associations` | `map(string)`    | `{}`           | Qualified Lambda@Edge ARNs for the site (not the www redirect), keyed by event type: `viewer-request`, `viewer-response`, `origin-request`, `origin-response`. |
 
@@ -118,7 +119,7 @@ provider "aws" {
      │  (main site)    │    │ (www redirect)  │
      │  + Security     │    └────────┬────────┘
      │    Headers      │             │
-     │  + Lambda@Edge  │    ┌────────▼────────┐
+     │  + Functions    │    ┌────────▼────────┐
      │    (optional)   │    │   S3 Bucket     │
      └────────┬────────┘    │ (www redirect)  │
               │             └─────────────────┘
@@ -127,6 +128,16 @@ provider "aws" {
      │  (site files)   │
      └─────────────────┘
 ```
+
+## Outputs
+
+| Output                     | Description |
+|----------------------------|-------------|
+| `distribution_id`          | ID of the site's CloudFront distribution |
+| `distribution_arn`         | ARN of the site's CloudFront distribution |
+| `distribution_domain_name` | `*.cloudfront.net` domain of the site's distribution |
+| `bucket_name`              | Name of the S3 bucket holding the site files |
+| `bucket_arn`               | ARN of the S3 bucket holding the site files |
 
 ## Cache Behavior
 
@@ -182,4 +193,4 @@ lambda_function_associations = {
 
 Each event can have only one function, and CloudFront Functions only run on viewer events. Lambda@Edge functions must be in `us-east-1` and published (`publish = true`), and need their qualified (versioned) ARN.
 
-If the function needs to read the site's files, grant its role access using the module's `bucket_arn` output.
+If the function needs to read the site's files, grant its role access using the module's `bucket_arn` output. The module used to grant `s3:GetObject` and `s3:ListBucket` on that bucket.
