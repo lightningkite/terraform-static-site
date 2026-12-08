@@ -97,6 +97,7 @@ provider "aws" {
 | `geo_restrictions_mode`   | `string`              | `"none"`       | `"none"`, `"whitelist"`, or `"blacklist"` |
 | `geo_restrictions_list`   | `list(string)`        | `[]`           | Country codes for geo-restriction |
 | `create_robots_txt`       | `bool`                | `true`         | Auto-generate a disallow-all `robots.txt` |
+| `error_document`          | `string`              | `"index.html"` | Page S3 serves, with its error status, for a missing path. With `react_mode` on, CloudFront serves `/index.html` instead. |
 | `lambda_src_dir`          | `string`              | `null`         | Path to Lambda@Edge source directory. If omitted, Lambda@Edge is disabled entirely. |
 | `lambda_dist_dir`         | `string`              | `null`         | Custom output path for the Lambda zip. Defaults to `${lambda_src_dir}/../lambda.zip` |
 | `viewer_request_function_arn` | `string`          | `null`         | ARN of a CloudFront Function to run on viewer-request for the site (not the www redirect). If omitted, none is attached. |

@@ -42,8 +42,7 @@ resource "aws_s3_bucket_website_configuration" "files" {
     suffix = "index.html"
   }
   error_document {
-    key = "index.html"
-    #    key = "error.html"
+    key = var.error_document
   }
 }
 resource "aws_s3_bucket_cors_configuration" "files" {
@@ -53,6 +52,12 @@ resource "aws_s3_bucket_cors_configuration" "files" {
     allowed_methods = ["GET"]
     allowed_origins = ["*"]
   }
+}
+
+variable "error_document" {
+  description = "Key of the object S3 serves, with its error status, for a missing page."
+  type        = string
+  default     = "index.html"
 }
 
 variable "create_robots_txt" {
